@@ -1,0 +1,21 @@
+---
+- name: Check if user exists on system
+  ansible.builtin.getent:
+    database: passwd
+    key: "{{ user.name }}"
+  register: user_check
+  ignore_errors: true
+  loop: "{{ users }}"
+  loop_control:
+    loop_var: user
+
+- name: Add SSH key only for existing users
+  ansible.posix.authorized_key:
+    user: "{{ result.item.name }}"
+    key: "{{ result.item.key }}"
+    state: present
+    manage_dir: true
+  loop: "{{ user_check.results }}"
+  loop_control:
+    loop_var: result
+  when: result.getent is defined

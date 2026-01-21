@@ -1,0 +1,36 @@
+---
+- name: Ensure PROMPT_COMMAND cmdlog is configured in bash.bashrc
+  ansible.builtin.lineinfile:
+    path: /etc/bash.bashrc
+    insertafter: EOF
+    regexp: 'PROMPT_COMMAND=.*local6\.debug'
+    line: >-
+      PROMPT_COMMAND='RETRN_VAL=$?;logger -p local6.debug "[cmdlog] $(whoami) [$$]: $(history 1 | sed "s/^[ ]*[0-9]\+[ ]*//" ) [$RETRN_VAL] [$(echo $SSH_CLIENT | cut -d" " -f1)]"'
+    state: present
+
+- name: Ensure rsyslog rules configured
+  ansible.builtin.lineinfile:
+    path: /etc/rsyslog.conf
+    insertafter: EOF
+    regexp: "{{ rule.regexp }}"
+    line: "{{ rule.line }}"
+    state: present
+  loop:
+    - { regexp: '\*.info;mail.none;authpriv.none;cron.none', line: '*.info;mail.none;authpriv.none;cron.none    /var/log/messages' }
+    - { regexp: 'authpriv\.\*', line: 'authpriv.*    /var/log/secure' }
+    - { regexp: 'mail\.\*', line: 'mail.*    /var/log/maillog' }
+    - { regexp: 'cron\.\*', line: 'cron.*    /var/log/cron' }
+    - { regexp: '\*.emerg', line: '*.emerg    :omusrmsg:*' }
+    - { regexp: 'uucp,news\.crit', line: 'uucp,news.crit    /var/log/spooler' }
+    - { regexp: 'local7\.\*', line: 'local7.*    /var/log/boot.log' }
+    - { regexp: 'local6\.\*', line: 'local6.*    /var/log/cmdlog.log' }
+  loop_control:
+    loop_var: rule
+
+- name: Deploy logrotate.conf
+  ansible.builtin.template:
+    src: logrotate.conf.j2
+    dest: /etc/logrotate.conf
+    owner: root
+    group: root
+    mode: '0644'

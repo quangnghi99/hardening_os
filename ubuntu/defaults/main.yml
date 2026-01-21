@@ -1,0 +1,25 @@
+---
+# defaults file for ubuntu
+update: false
+add_key: true
+config_log: false
+config_cron: false
+config_ntp: false
+config_dns: false
+config_sshd: true
+reboot_required: false
+new_ssh_port: 2025
+
+ntp_servers: "172.28.1.10"
+dns_server: "172.28.1.10"
+siem_server: "172.28.2.7"
+
+users:
+  - name: root
+    key: "{{ lookup('file', 'BTP-Public.pem') }}"
+    allow_ssh: true
+  - name: acadmin
+    create_new_user: false
+    key: "{{ lookup('file', 'BTP-Public.pem') }}"
+    allow_ssh: true
+    allow_sudo: true

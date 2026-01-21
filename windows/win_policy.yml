@@ -1,0 +1,95 @@
+---
+- name: Windows Server Hardening and Configuration
+  hosts: windows
+  gather_facts: yes
+  become: no
+
+  vars:
+    # DNS có thể thay đổi theo môi trường của bạn
+    primary_dns: "172.16.64.7"
+    secondary_dns: "8.8.8.8"
+    ntp_server: "172.16.64.7"
+    new_admin_name: "acadmin"
+
+  tasks:
+  # 2.1 Xóa tài khoản không sử dụng
+  # - name: Remove unused local accounts
+  #   win_user:
+  #     name: "{{ item }}"
+  #     state: absent
+  #   loop:
+  #     - guest
+  #     - test
+  #     - temp
+  #   ignore_errors: yes
+
+  # 2.2 Thiết lập chính sách mật khẩu mạnh
+  - name: Configure password policy
+    win_security_policy:
+      section: "System Access"
+      key: "{{ item.key }}"
+      value: "{{ item.value }}"
+    loop:
+      - { key: "PasswordHistorySize", value: 5 }
+      - { key: "MinimumPasswordLength", value: 12 }
+      - { key: "PasswordComplexity", value: 1 }
+      - { key: "MaximumPasswordAge", value: 90 }
+      - { key: "LockoutBadCount", value: 5 }
+      - { key: "ResetLockoutCount", value: 5 }
+      - { key: "LockoutDuration", value: 5 }
+
+  # 3.1 Thiết lập kích cỡ log
+  - name: Set log file sizes (Application, Security, System)
+    ansible.windows.win_eventlog:
+      name: "{{ item.name }}"
+      maximum_size: "{{ item.size }}"
+      overflow_action: "OverwriteOlder"
+      retention_days: 90
+    loop:
+      - { name: 'Application', size: '32768KB' }
+      - { name: 'Security', size: '196608KB' }
+      - { name: 'System', size: '65536KB' }
+
+  # 3.2 Ghi log sự kiện đăng nhập
+  - name: Enable logon/logoff auditing
+    ansible.windows.win_audit_policy_system:
+      subcategory: "{{ item }}"
+      audit_type: "Success,Failure"
+    loop:
+      - Logon
+      - Account Lockout
+    ignore_errors: yes
+
+  # 3.3 Ghi log quản lý tài khoản
+  - name: Enable account management auditing
+    ansible.windows.win_audit_policy_system:
+      subcategory: "{{ item }}"
+      audit_type: "Success"
+    loop:
+      - Application Group Management
+      - Computer Account Management
+      - User Account Management
+
+  # 3.5 Ghi log thay đổi bảo mật
+  - name: Enable system integrity auditing
+    ansible.windows.win_audit_policy_system:
+      subcategory: "{{ item }}"
+      audit_type: "Success"
+    loop:
+      - System Integrity
+      - Security State Change 
+
+  # 4. Thiết lập đồng bộ thời gian
+  - name: Configure NTP time sync
+    win_shell: |
+      w32tm /config /syncfromflags:manual /manualpeerlist:"{{ ntp_server }}"
+      w32tm /config /update
+      w32tm /resync
+    args:
+      executable: cmd
+
+  # Đổi tên tài khoản Administrator
+  - name: Rename Administrator via PowerShell (native)
+    ansible.windows.win_powershell:
+      script: |
+        Rename-LocalUser -Name "Administrator" -NewName "{{ new_admin_name }}"

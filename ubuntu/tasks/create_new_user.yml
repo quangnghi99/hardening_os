@@ -1,0 +1,9 @@
+---
+- name: Create user {{ item.name }}
+  ansible.builtin.user:
+    name: "{{ item.name }}"
+    shell: /bin/bash
+    state: present
+    create_home: true
+    password_lock: true
+    groups: "{{ 'sudo' if item.allow_sudo | bool else '' }}"

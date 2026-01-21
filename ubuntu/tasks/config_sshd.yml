@@ -1,0 +1,142 @@
+---
+# ------------------------------
+# Backup sshd_config file
+# ------------------------------
+- name: Backup sshd_config file
+  ansible.builtin.copy:
+    src: /etc/ssh/sshd_config
+    dest: /etc/ssh/sshd_config.bak
+    mode: '0600'
+    remote_src: true
+
+- name: Find config files in sshd_config.d
+  ansible.builtin.find:
+    paths: /etc/ssh/sshd_config.d
+    patterns: "*.conf"
+  register: sshd_d_files
+
+- name: Backup each sshd_config.d file
+  ansible.builtin.copy:
+    src: "{{ item.path }}"
+    dest: "{{ item.path }}.bak"
+    remote_src: true
+    mode: '0600'
+  loop: "{{ sshd_d_files.files }}"
+  loop_control:
+    label: "{{ item.path }}"
+
+# ------------------------------
+# Change port SSH to non-standard port
+# ------------------------------
+- name: Update SSH port in sshd_config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?Port '
+    line: "Port {{ new_ssh_port }}"
+    state: present
+
+# ------------------------------
+# Enforce SSH protocol version 2
+# ------------------------------
+- name: Ensure Protocol 2 is set correctly in /etc/ssh/sshd_config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^Protocol'
+    line: 'Protocol 2'
+    create: false
+    state: present
+
+# ------------------------------
+# Disable password authentication for SSH
+# ------------------------------
+- name: Disable PasswordAuthentication in sshd_config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PasswordAuthentication'
+    line: 'PasswordAuthentication no'
+    state: present
+
+- name: Disable ChallengeResponseAuthentication in sshd_config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?ChallengeResponseAuthentication'
+    line: 'ChallengeResponseAuthentication no'
+    state: present
+
+- name: Disable PasswordAuthentication in file sshd_config.d
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: '^#?PasswordAuthentication'
+    line: 'PasswordAuthentication no'
+    state: present
+  with_fileglob:
+    - /etc/ssh/sshd_config.d/*.conf
+
+- name: Disable ChallengeResponseAuthentication in file sshd_config.d
+  ansible.builtin.lineinfile:
+    path: "{{ item }}"
+    regexp: '^#?ChallengeResponseAuthentication'
+    line: 'ChallengeResponseAuthentication no'
+    state: present
+  with_fileglob:
+    - /etc/ssh/sshd_config.d/*.conf
+
+- name: Ensure PermitRootLogin only allow SSH key
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?PermitRootLogin'
+    line: 'PermitRootLogin prohibit-password'
+    state: present
+
+# ------------------------------
+# Idle timeout settings
+# ------------------------------
+- name: Config ClientAliveInterval = 300
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?ClientAliveInterval'
+    line: 'ClientAliveInterval 300'
+    state: present
+
+- name: Config ClientAliveCountMax = 3
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^#?ClientAliveCountMax'
+    line: 'ClientAliveCountMax 3'
+    state: present
+
+# ------------------------------
+# Allow only specific users to SSH
+# ------------------------------
+- name: Build list of allowed SSH users
+  ansible.builtin.set_fact:
+    allowed_ssh_users: >-
+      {{ users | selectattr('allow_ssh','defined')
+               | selectattr('allow_ssh','equalto', true)
+               | map(attribute='name')
+               | reject('equalto','root')
+               | list }}
+
+- name: Apply AllowUsers config
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^(#\s*)?AllowUsers'
+    line: "AllowUsers {{ allowed_ssh_users | join(' ') }}"
+    state: present
+  when: allowed_ssh_users | length > 0
+
+- name: Check allow root SSH login condition
+  ansible.builtin.set_fact:
+    allowed_ssh_root: >-
+      {{ users | selectattr('name', 'equalto', 'root')
+            | selectattr('allow_ssh', 'defined')
+            | selectattr('allow_ssh', 'equalto', false)
+            | list }}
+
+- name: Disable root SSH login if present in users list
+  ansible.builtin.lineinfile:
+    path: /etc/ssh/sshd_config
+    regexp: '^(#\s*)?PermitRootLogin'
+    line: 'PermitRootLogin no'
+    state: present
+  when: allowed_ssh_root | length > 0

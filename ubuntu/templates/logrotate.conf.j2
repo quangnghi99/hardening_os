@@ -1,0 +1,19 @@
+weekly
+rotate 12
+create
+dateext
+include /etc/logrotate.d
+
+/var/log/wtmp {
+    monthly
+    create 0664 root utmp
+    minisize 1M
+    rotate 3
+}
+
+/var/log/btmp {
+    missingok
+    monthly
+    create 0600 root utmp
+    rotate 3
+}

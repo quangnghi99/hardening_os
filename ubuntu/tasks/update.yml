@@ -1,0 +1,20 @@
+---
+- name: Update apt package index
+  ansible.builtin.apt:
+    update_cache: true
+  register: update_result
+  
+- name: Upgrade all packages
+  ansible.builtin.apt:
+    upgrade: dist
+    autoremove: true
+    autoclean: true
+  register: upgrade_result
+#  - name: Reboot if necessary
+#    reboot:
+#      msg: "Reboot initiated by Ansible after upgrade"
+#      connect_timeout: 5
+#      reboot_timeout: 600
+#      pre_reboot_delay: 0
+#      post_reboot_delay: 30
+#    when: upgrade_result is changed

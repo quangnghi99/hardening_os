@@ -1,0 +1,19 @@
+---
+- name: Write sudoers temp file for {{ item.name }}
+  ansible.builtin.copy:
+    dest: /etc/sudoers.d/{{ item.name }}.tmp
+    content: "{{ item.name }} ALL=(ALL) NOPASSWD:ALL"
+    owner: root
+    group: root
+    mode: '0440'
+
+- name: Validate sudoers file for {{ item.name }}
+  ansible.builtin.command: visudo -cf /etc/sudoers.d/{{ item.name }}.tmp
+  register: sudoers_check
+  changed_when: false
+  failed_when: sudoers_check.rc != 0
+
+- name: Move validated sudoers into place
+  ansible.builtin.command: mv /etc/sudoers.d/{{ item.name }}.tmp /etc/sudoers.d/{{ item.name }}
+  args:
+    removes: /etc/sudoers.d/{{ item.name }}.tmp

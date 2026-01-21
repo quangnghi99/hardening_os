@@ -1,0 +1,18 @@
+---
+- name: Ensure /etc/systemd/timesyncd.conf exists
+  ansible.builtin.stat:
+    path: /etc/systemd/timesyncd.conf
+  register: timesyncd_conf
+- name: Replace NTP line in timesyncd.conf
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/timesyncd.conf
+    regexp: '^#?NTP='
+    line: 'NTP={{ ntp_server }}'
+    state: present
+    backup: true
+  when: timesyncd_conf.stat.exists
+- name: Restart systemd-timesyncd service
+  ansible.builtin.systemd:
+    name: systemd-timesyncd
+    state: restarted
+    enabled: true

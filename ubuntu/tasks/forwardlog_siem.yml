@@ -1,0 +1,48 @@
+---
+- name: Install audit packages (Ubuntu)
+  ansible.builtin.apt:
+    name:
+      - auditd
+      - audispd-plugins
+    state: present
+    update_cache: yes
+
+- name: Ensure auditd is running and enabled
+  ansible.builtin.service:
+    name: auditd
+    state: started
+    enabled: yes
+
+- name: Configure audisp syslog plugin
+  ansible.builtin.blockinfile:
+    path: /etc/audid/plugins.d/syslog.conf
+    block: |
+      active = yes
+      direction = out
+      path = builtin_syslog
+      type = builtin
+      args = LOG_LOCAL6
+      format = string
+    create: yes
+    backup: yes
+  register: audid_conf
+
+- name: Insert forwarding logs to Qradar
+  ansible.builtin.template:
+    src: qradar.conf.j2
+    dest: /etc/rsyslog.d/30-qradar.conf
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: Restart auditd if audisp changed
+  ansible.builtin.service:
+    name: audit
+    state: restarted
+  when: audisp_conf.changed
+
+- name: Restart rsyslog if rsyslog/syslog changed
+  ansible.builtin.service:
+    name: rsyslog
+    state: restarted
+  when: rsys_local6.changed or syslog_authpriv.changed
