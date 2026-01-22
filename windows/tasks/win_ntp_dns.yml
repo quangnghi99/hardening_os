@@ -1,0 +1,7 @@
+---
+- name: Configure time synchronization with NTP servers
+  win_shell: |
+    w32tm /config /manualpeerlist:"{{ ntp_servers }}" /syncfromflags:manual /update
+    w32tm /resync
+  args:
+    executable: cmd
