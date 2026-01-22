@@ -56,32 +56,37 @@
     line: 'PasswordAuthentication no'
     state: present
 
-- name: Disable ChallengeResponseAuthentication in sshd_config
+- name: Disable KbdInteractiveAuthentication in sshd_config
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
-    regexp: '^#?ChallengeResponseAuthentication'
-    line: 'ChallengeResponseAuthentication no'
+    regexp: '^#?KbdInteractiveAuthentication'
+    line: 'KbdInteractiveAuthentication no'
     state: present
 
-- name: Disable PasswordAuthentication in file sshd_config.d
+- name: Find sshd config snippets on remote host
+  ansible.builtin.find:
+    paths: /etc/ssh/sshd_config.d
+    patterns: "*.conf"
+  register: sshd_snippets
+
+- name: Disable PasswordAuthentication in sshd_config.d files
   ansible.builtin.lineinfile:
-    path: "{{ item }}"
-    regexp: '^#?PasswordAuthentication'
+    path: "{{ item.path }}"
+    regexp: '^\s*#?\s*PasswordAuthentication'
     line: 'PasswordAuthentication no'
     state: present
-  with_fileglob:
-    - /etc/ssh/sshd_config.d/*.conf
+  loop: "{{ sshd_snippets.files }}"
+  when: sshd_snippets.matched > 0
 
-- name: Disable ChallengeResponseAuthentication in file sshd_config.d
+- name: Disable KbdInteractiveAuthentication in sshd_config.d files
   ansible.builtin.lineinfile:
-    path: "{{ item }}"
-    regexp: '^#?ChallengeResponseAuthentication'
-    line: 'ChallengeResponseAuthentication no'
+    path: "{{ item.path }}"
+    regexp: '^\s*#?\s*KbdInteractiveAuthentication'
+    line: 'KbdInteractiveAuthentication no'
     state: present
-  with_fileglob:
-    - /etc/ssh/sshd_config.d/*.conf
+  loop: "{{ sshd_snippets.files }}"
+  when: sshd_snippets.matched > 0
 
-# ------------------------------
 # Idle timeout settings
 # ------------------------------
 - name: Config ClientAliveInterval = 300

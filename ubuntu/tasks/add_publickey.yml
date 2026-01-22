@@ -3,8 +3,8 @@
   ansible.builtin.getent:
     database: passwd
     key: "{{ new_user_name }}"
-  register: user_check
-  ignore_errors: true
+  failed_when: false
+  changed_when: false
 
 - name: Add SSH key only for existing users
   ansible.posix.authorized_key:
@@ -12,4 +12,3 @@
     key: "{{ ssh_key }}"
     state: present
     manage_dir: true
-  when: user_check.getent is defined

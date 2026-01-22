@@ -15,7 +15,7 @@
 
 - name: Configure audisp syslog plugin
   ansible.builtin.blockinfile:
-    path: /etc/audid/plugins.d/syslog.conf
+    path: /etc/audit/plugins.d/syslog.conf
     block: |
       active = yes
       direction = out
@@ -37,12 +37,10 @@
 
 - name: Restart auditd if audisp changed
   ansible.builtin.service:
-    name: audit
+    name: auditd
     state: restarted
-  when: audisp_conf.changed
 
 - name: Restart rsyslog if rsyslog/syslog changed
   ansible.builtin.service:
     name: rsyslog
     state: restarted
-  when: rsys_local6.changed or syslog_authpriv.changed

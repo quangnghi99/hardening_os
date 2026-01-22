@@ -1,0 +1,124 @@
+---
+- name: Hardening Ubuntu
+  hosts: ubuntu
+  gather_facts: true
+  become: true
+  tasks:
+  # --- User checks ---
+  - name: Check acadmin user exists
+    ansible.builtin.command: id -u acadmin
+    register: acadmin_user
+    failed_when: false
+    changed_when: false
+
+  - name: Check acadmin is in sudo group
+    ansible.builtin.command: groups acadmin
+    register: acadmin_groups
+    failed_when: false
+    changed_when: false
+    when: acadmin_user.rc == 0
+
+  - name: Check sudoers file for acadmin
+    ansible.builtin.stat:
+      path: /etc/sudoers.d/acadmin
+    register: acadmin_sudoers
+
+  - name: Read sudoers content if present
+    ansible.builtin.slurp:
+      path: /etc/sudoers.d/acadmin
+    register: acadmin_sudoers_content
+    when: acadmin_sudoers.stat.exists
+
+  - name: Check authorized_keys exists for acadmin
+    ansible.builtin.stat:
+      path: /home/acadmin/.ssh/authorized_keys
+    register: acadmin_authkey
+
+  # --- NTP& DNS checks ---
+  - name: Check timezone
+    ansible.builtin.command: timedatectl show -p Timezone --value
+    register: actual_timezone
+    failed_when: false
+    changed_when: false
+
+  - name: Check DNS config in resolved.conf
+    ansible.builtin.command: "grep -E '^\\s*DNS=' /etc/systemd/resolved.conf || true"
+    register: resolved_dns
+    failed_when: false
+    changed_when: false
+
+  - name: Check NTP in timesyncd.conf
+    ansible.builtin.command: "grep -E '^\\s*NTP=' /etc/systemd/timesyncd.conf || true"
+    register: timesyncd_ntp
+    failed_when: false
+    changed_when: false
+
+  # --- SSHD checks ---
+  - name: Check sshd config for PermitRootLogin
+    ansible.builtin.command: "grep -E '^\\s*PermitRootLogin\\b' /etc/ssh/sshd_config || true"
+    register: sshd_permitroot
+    failed_when: false
+    changed_when: false
+
+  - name: Check sshd config for PasswordAuthentication
+    ansible.builtin.command: "grep -E '^\\s*PasswordAuthentication\\b' /etc/ssh/sshd_config || true"
+    register: sshd_passauth
+    failed_when: false
+    changed_when: false
+
+  - name: Check sshd is running (service_facts used later)
+    ansible.builtin.shell: "ss -ltnp | grep sshd || true"
+    register: sshd_port_check
+    failed_when: false
+    changed_when: false
+
+  # --- Forward log (rsyslog) checks ---
+  - name: Check rsyslog forwarding configuration (look for @ / @@ / omfwd)
+    ansible.builtin.shell: "grep -E '@@?|omfwd' /etc/rsyslog.conf /etc/rsyslog.d/* 2>/dev/null || true"
+    register: forward_conf
+    failed_when: false
+    changed_when: false
+
+  - name: Gather service facts
+    ansible.builtin.service_facts:
+
+  - name: Assert basic hardening items
+    ansible.builtin.assert:
+      that:
+        - acadmin_user.rc == 0
+        - "'sudo' in (acadmin_groups.stdout | default(''))"
+        - acadmin_sudoers.stat.exists
+        - (acadmin_sudoers_content.content is not none) and ("NOPASSWD" in (acadmin_sudoers_content.content | b64decode))
+        - acadmin_authkey.stat.exists
+        - actual_timezone.stdout | default('') == (timezone | default('Asia/Ho_Chi_Minh'))
+        - "'systemd-resolved.service' in ansible_facts.services and ansible_facts.services['systemd-resolved.service'].state == 'running'"
+        - >
+          (
+            ('ssh.service' in ansible_facts.services and ansible_facts.services['ssh.service'].state == 'running')
+            or ('sshd.service' in ansible_facts.services and ansible_facts.services['sshd.service'].state == 'running')
+          )
+        - "'yes' not in (sshd_permitroot.stdout | default('')).lower()"
+        - "'yes' not in (sshd_passauth.stdout | default('')).lower()"
+        - >-
+          (
+            not (forwardlog_required | default(false))
+            or (forward_conf.stdout | default('') != '')
+          )
+      fail_msg: "Một hoặc nhiều kiểm tra hardening không đạt. Kiểm tra biến đã register để biết chi tiết."
+      success_msg: "Các kiểm tra hardening cơ bản đạt."
+
+  - name: Debug summary (short)
+    ansible.builtin.debug:
+      msg:
+        - "acadmin_exists: {{ acadmin_user.rc == 0 }}"
+        - "acadmin_in_sudo: {{ 'sudo' in (acadmin_groups.stdout | default('')) }}"
+        - "sudoers_present: {{ acadmin_sudoers.stat.exists }}"
+        - "authorized_keys_present: {{ acadmin_authkey.stat.exists }}"
+        - "timezone: {{ actual_timezone.stdout | default('unknown') }}"
+        - "resolved_dns: {{ resolved_dns.stdout | default('not set') }}"
+        - "timesyncd_ntp: {{ timesyncd_ntp.stdout | default('not set') }}"
+        - "sshd_permitroot: {{ sshd_permitroot.stdout | default('not set') }}"
+        - "sshd_passauth: {{ sshd_passauth.stdout | default('not set') }}"
+        - "sshd_port_listening: {{ sshd_port_check.stdout | default('not listening on 22') }}"
+        - "forward_conf_match: {{ forward_conf.stdout | default('no forwarding config found') }}"
+        - "systemd-resolved_state: {{ ansible_facts.services['systemd-resolved.service'].state if 'systemd-resolved.service' in ansible_facts.services else 'missing' }}"

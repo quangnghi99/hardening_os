@@ -37,3 +37,7 @@
     state: restarted
     enabled: true
 
+- name: Set system timezone
+  ansible.builtin.timezone:
+    name: "{{ timezone | default('Asia/Ho_Chi_Minh') }}"
+

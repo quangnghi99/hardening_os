@@ -1,0 +1,7 @@
+- name: Hardening Ubuntu
+  hosts: ubuntu
+  gather_facts: true
+  become: true
+
+  roles:
+    - ubuntu
