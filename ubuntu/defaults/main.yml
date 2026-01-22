@@ -1,25 +1,19 @@
 ---
 # defaults file for ubuntu
-update: false
+update: true
 add_key: true
 config_log: false
 config_cron: false
-config_ntp: false
-config_dns: false
+config_ntp_dns: true
 config_sshd: true
+forwardlog: true
 reboot_required: false
 new_ssh_port: 2025
 
-ntp_servers: "172.28.1.10"
-dns_server: "172.28.1.10"
-siem_server: "172.28.2.7"
+ntp_servers: "172.16.2.10"
+dns_server: "172.16.2.10"
+siem_server: "172.16.3.228"
 
-users:
-  - name: root
-    key: "{{ lookup('file', 'BTP-Public.pem') }}"
-    allow_ssh: true
-  - name: acadmin
-    create_new_user: false
-    key: "{{ lookup('file', 'BTP-Public.pem') }}"
-    allow_ssh: true
-    allow_sudo: true
+create_new_user: true
+new_user_name: "acadmin"
+ssh_key: "ssh-rsa AAAAB3NzaC1yc2EAAAADAQABAAABAQCvze4UEPb5XCA1FD9HyC2pdoiKfLfMaYamojn5KGjupVqpoiUeL8vw6UagU5/ihtm32OV98SyOG2ucwpNUFmRVbh97j216kjGkICG36A3Oceliw1CcwqEhE5TQAAJQ607tLfHwOyXej2e2se52WWKdk8gH8Y7XQ+y3EyLdx7JDh3UC81UXnn4Rz4em0gwi6F3z2JdQrcBWAPeEE12vQtu+ouipCLg3nnfSIIBILtCrpZbzUM6M8uU/8vuHpAhju8/9b9grEML+QnJCaH/EMjhk/+HkiGfJ/KJfMWCKbop4SXcDI9Hk1eu3ZDge0rhpg86773fGsf7u4S+IHssjyuHB"

@@ -81,13 +81,6 @@
   with_fileglob:
     - /etc/ssh/sshd_config.d/*.conf
 
-- name: Ensure PermitRootLogin only allow SSH key
-  ansible.builtin.lineinfile:
-    path: /etc/ssh/sshd_config
-    regexp: '^#?PermitRootLogin'
-    line: 'PermitRootLogin prohibit-password'
-    state: present
-
 # ------------------------------
 # Idle timeout settings
 # ------------------------------
@@ -108,30 +101,12 @@
 # ------------------------------
 # Allow only specific users to SSH
 # ------------------------------
-- name: Build list of allowed SSH users
-  ansible.builtin.set_fact:
-    allowed_ssh_users: >-
-      {{ users | selectattr('allow_ssh','defined')
-               | selectattr('allow_ssh','equalto', true)
-               | map(attribute='name')
-               | reject('equalto','root')
-               | list }}
-
 - name: Apply AllowUsers config
   ansible.builtin.lineinfile:
     path: /etc/ssh/sshd_config
     regexp: '^(#\s*)?AllowUsers'
-    line: "AllowUsers {{ allowed_ssh_users | join(' ') }}"
+    line: "AllowUsers {{ new_user_name }}"
     state: present
-  when: allowed_ssh_users | length > 0
-
-- name: Check allow root SSH login condition
-  ansible.builtin.set_fact:
-    allowed_ssh_root: >-
-      {{ users | selectattr('name', 'equalto', 'root')
-            | selectattr('allow_ssh', 'defined')
-            | selectattr('allow_ssh', 'equalto', false)
-            | list }}
 
 - name: Disable root SSH login if present in users list
   ansible.builtin.lineinfile:
@@ -139,4 +114,3 @@
     regexp: '^(#\s*)?PermitRootLogin'
     line: 'PermitRootLogin no'
     state: present
-  when: allowed_ssh_root | length > 0

@@ -1,8 +1,27 @@
 ---
+- name: Ensure /etc/systemd/resolved.conf exists
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf
+    state: touch
+    mode: '0644'
+- name: Set DNS to DNS server
+  ansible.builtin.lineinfile:
+    path: /etc/systemd/resolved.conf
+    regexp: '^#?DNS='
+    line: 'DNS={{ dns_server }}'
+    state: present
+    backrefs: true
+- name: Restart systemd-resolved
+  ansible.builtin.systemd:
+    name: systemd-resolved
+    state: restarted
+    enabled: true
+
 - name: Ensure /etc/systemd/timesyncd.conf exists
   ansible.builtin.stat:
     path: /etc/systemd/timesyncd.conf
   register: timesyncd_conf
+
 - name: Replace NTP line in timesyncd.conf
   ansible.builtin.lineinfile:
     path: /etc/systemd/timesyncd.conf
@@ -10,9 +29,11 @@
     line: 'NTP={{ ntp_server }}'
     state: present
     backup: true
+
   when: timesyncd_conf.stat.exists
 - name: Restart systemd-timesyncd service
   ansible.builtin.systemd:
     name: systemd-timesyncd
     state: restarted
     enabled: true
+
