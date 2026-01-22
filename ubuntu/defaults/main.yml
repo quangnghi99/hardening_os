@@ -4,11 +4,11 @@ update: true
 add_key: true
 config_log: true
 config_cron: true
-config_ntp_dns: true
+config_ntp_dns: false
 config_sudo: true
 config_sshd: true
-forwardlog: true
-reboot_required: false
+forwardlog: false
+reboot_required: true
 
 ntp_server: "172.16.2.10"
 dns_server: "172.16.2.10"

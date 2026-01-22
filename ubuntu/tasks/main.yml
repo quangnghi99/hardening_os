@@ -1,48 +1,40 @@
 ---
 # tasks file for ubuntu
-#- name: Include update.yml
-#  ansible.builtin.include_tasks: update.yml
-#  when: update | default(false)
-#- name: Include create_new_user.yml
-#  ansible.builtin.include_tasks: create_new_user.yml
-#  when: create_new_user | default(false)
-#- name: Include add_publickey.yml
-#  ansible.builtin.include_tasks: add_publickey.yml
-#  when: add_key | default(false)
-#- name: Include config_log.yml
-#  ansible.builtin.include_tasks: config_log.yml
-#  when: config_log | default(false)
-#- name: Include config_cron.yml
-#  ansible.builtin.include_tasks: config_cron.yml
-#  when: config_cron | default(false)
-#- name: Include config ntp&dns
-#  ansible.builtin.include_tasks: config_ntp_dns.yml
-#  when: config_ntp_dns | default(false)
-#- name: Include config_sudo.yml
-#  ansible.builtin.include_tasks: config_sudo.yml
-#  when: config_sudo | default(false)
+- name: Include update.yml
+  ansible.builtin.include_tasks: update.yml
+  when: update | default(false)
+- name: Include create_new_user.yml
+  ansible.builtin.include_tasks: create_new_user.yml
+  when: create_new_user | default(false)
+- name: Include add_publickey.yml
+  ansible.builtin.include_tasks: add_publickey.yml
+  when: add_key | default(false)
+- name: Include config_log.yml
+  ansible.builtin.include_tasks: config_log.yml
+  when: config_log | default(false)
+- name: Include config_cron.yml
+  ansible.builtin.include_tasks: config_cron.yml
+  when: config_cron | default(false)
+- name: Include config ntp&dns
+  ansible.builtin.include_tasks: config_ntp_dns.yml
+  when: config_ntp_dns | default(false)
+- name: Include config_sudo.yml
+  ansible.builtin.include_tasks: config_sudo.yml
+  when: config_sudo | default(false)
 - name: Include config_sshd.yml
   ansible.builtin.include_tasks: config_sshd.yml
   when: config_sshd | default(false)
-#- name: Include forwardlog_siem.yml
-#  ansible.builtin.include_tasks: forwardlog_siem.yml
-#  when: forwardlog | default(false)
-#
-#- name: Validate and Restart SSH
-#  block:
-#    - name: Validate sshd config
-#      ansible.builtin.command: sshd -t
-#      changed_when: false
-#
-#    - name: Restart SSH
-#      ansible.builtin.service:
-#        name: ssh
-#        state: restarted
-#
-#- name: Reboot the server if required
-#  ansible.builtin.reboot:
-#    msg: "Reboot initiated by Ansible for hardening purposes."
-#    pre_reboot_delay: 5
-#    reboot_timeout: 600
-#    test_command: whoami
-#  when: reboot_required | default(false)
+- name: Include forwardlog_siem.yml
+  ansible.builtin.include_tasks: forwardlog_siem.yml
+  when: forwardlog | default(false)
+
+- name: Validate and Restart SSH
+  block:
+    - name: Validate sshd config
+      ansible.builtin.command: sshd -t
+      changed_when: false
+
+    - name: Restart SSH
+      ansible.builtin.service:
+        name: ssh
+        state: restarted
