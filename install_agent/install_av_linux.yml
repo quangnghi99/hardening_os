@@ -1,0 +1,28 @@
+---
+- name: Deploy and run Trellix installer on Linux hosts
+  hosts: all
+  become: true
+  gather_facts: true
+  vars:
+    script_src: /home/quangnghi/Documents/Ansible/hardening_os/install_agent/files/TrellixSmartInstall.sh
+    script_dest: "/opt/TrellixSmartInstall.sh"
+    exec_command: "bash /opt/TrellixSmartInstall.sh"
+
+  tasks:
+    - name: Copy script TrellixSmartInstall.sh lên server
+      copy:
+        src: "{{ script_src }}"
+        dest: "{{ script_dest }}"
+        owner: root
+        group: root
+        mode: '0755'
+
+    - name: Thực thi script TrellixSmartInstall.sh
+      command: "{{ exec_command }}"
+      args:
+        chdir: "/tmp"
+      register: trellix_result
+
+    - name: Hiển thị kết quả cài đặt
+      debug:
+        msg: "{{ trellix_result.stdout_lines }}"
