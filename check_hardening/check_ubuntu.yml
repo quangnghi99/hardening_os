@@ -1,5 +1,5 @@
 ---
-- name: Hardening Ubuntu
+- name: Audit Hardening Ubuntu
   hosts: ubuntu
   gather_facts: true
   become: true
