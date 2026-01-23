@@ -20,30 +20,7 @@
     state: present
   loop: "{{ new_user_groups }}"
 #######################################################################
-# 2. Chính sách khóa tài khoản khi nhập sai (Account Lockout)
-#######################################################################
-- name: Set account lockout threshold to 5
-  community.windows.win_security_policy:
-    section: System Access
-    key: LockoutBadCount
-    value: 5
-  tags: ['password_policy']
-  
-- name: Reset account lockout counter after 10 minutes
-  community.windows.win_security_policy:
-    section: System Access
-    key: ResetLockoutCount
-    value: 10
-  tags: ['password_policy']
-
-- name: Set account lockout duration to 10 minutes
-  community.windows.win_security_policy:
-    section: System Access
-    key: LockoutDuration
-    value: 10
-  tags: ['password_policy']
-#######################################################################
-# 3. Thiết lập giới hạn thời gian chờ (timeout) cho RDP Session
+# 2. Thiết lập giới hạn thời gian chờ (timeout) cho RDP Session
 #######################################################################
 - name: Set RDP idle timeout
   ansible.windows.win_regedit:

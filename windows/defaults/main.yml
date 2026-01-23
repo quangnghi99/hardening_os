@@ -2,11 +2,11 @@
 # defaults file for windows
 ntp_server: "172.16.2.10"
 
-rdp_idle_timeout_ms: 1800000       # idle 30 phút
+rdp_idle_timeout_ms: 1800000 # idle 30 phút
 rdp_disconnect_timeout_ms: 3600000 # session disconnect 60 phút
 
 new_user_name: acadmin
-new_user_password: "P@ssw0rd1234!"
+new_user_password: "BNGCls@FCI2o25"
 new_user_groups:
-  - Administrators
-  - Remote Desktop Users
+- Administrators
+- Remote Desktop Users

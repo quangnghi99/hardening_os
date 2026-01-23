@@ -6,7 +6,5 @@
   include_tasks: win_password.yml
 - name: Include win_ntp_dns tasks
   include_tasks: win_ntp_dns.yml
-- name: Include win_logging tasks
-  include_tasks: win_logging.yml
 - name: Include win_auditlog tasks
   include_tasks: win_auditlog.yml
